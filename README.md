@@ -4,6 +4,7 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform: macOS 13.5+](https://img.shields.io/badge/macOS-13.5%2B-lightgrey.svg)](https://github.com/Cmalf-Labs/CryptoBar/releases/latest)
 [![Swift 5](https://img.shields.io/badge/Swift-5-orange.svg)](https://swift.org)
+[![Website](https://img.shields.io/badge/Website-cmalf.is--a.dev-black.svg)](https://cmalf.is-a.dev)
 
 **CryptoBar is a lightweight, privacy-first macOS menu bar app for tracking cryptocurrency prices in real time.** It lives in your menu bar and shows your favorite coins at a glance — no account, no sign-up, no tracking, no interruption to your workflow.
 
