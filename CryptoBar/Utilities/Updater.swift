@@ -105,8 +105,16 @@ final class UpdateManager: NSObject, URLSessionDownloadDelegate {
     }
 
     func relaunch(from installedAppURL: URL) {
-        NSWorkspace.shared.openApplication(at: installedAppURL, configuration: .init(), completionHandler: nil)
-        NSApp.terminate(nil)
+        // Open the new build first, then quit after a short delay so
+        // LaunchServices does not report "application is not open anymore"
+        // from the terminate racing the relaunch of the same bundle.
+        let config = NSWorkspace.OpenConfiguration()
+        config.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: installedAppURL, configuration: config) { _, _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                NSApp.terminate(nil)
+            }
+        }
     }
 
     @discardableResult
