@@ -30,20 +30,21 @@ struct SupportViewStandalone: View {
         case bybit   = "Bybit Pay"
         case solana  = "Solana"
         case evm     = "EVM"
+        case paypal  = "PayPal"
         var id: String { rawValue }
     }
     @State private var supportTab: PayTab = .binance
     
     @State private var binanceId: String = "96771283"
     @State private var bybitNote: String = "117943952"
-    @State private var solanaAddr: String = "CMALF2xvsZPE6ygTnQgj25pCjdDryewYJWXpRw4fqfM3"
+    @State private var solanaAddr: String = "SoLMyRa3FGfjSD8ie6bsXK4g4q8ghSZ4E6HQzXhyNGG"
     @State private var evmAddr: String = "0xbeD69b650fDdB6FBB528B0fF7a15C24DcAd87FC4"
     @State private var copied = false   // <- state toast copy
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(spacing: 4) {
-                Text("If you enjoy using CryptoBar please consider a donation to help development of the app.")
+                Text("Enjoying CryptoBar? A small donation helps keep it going. Thank you!")
                     .font(.callout)
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.center)
@@ -101,6 +102,16 @@ struct SupportViewStandalone: View {
                         canCopy: !evmAddr.isEmpty,
                         //showUserBelowQR: false
                     )
+                case .paypal:
+                    payCard(
+                        title: "Scan with PayPal to Donate",
+                        qrAsset: "qr_paypal",
+                        label: "",
+                        value: "",
+                        canCopy: false,
+                        showCopyRow: false,
+                        qrFill: true
+                    )
                 }
             }
             
@@ -129,7 +140,9 @@ struct SupportViewStandalone: View {
         label: String,
         value: String,
         canCopy: Bool,
-        showUserBelowQR: Bool = false
+        showUserBelowQR: Bool = false,
+        showCopyRow: Bool = true,
+        qrFill: Bool = false
     ) -> some View {
         VStack(spacing: 14) {
             Text(title).font(.title3).fontWeight(.semibold)
@@ -141,8 +154,9 @@ struct SupportViewStandalone: View {
                 Image(qrAsset)
                     .resizable()
                     .interpolation(.high)
-                    .scaledToFit()
+                    .aspectRatio(contentMode: qrFill ? .fill : .fit)
                     .frame(width: 300, height: 300)
+                    .clipped()
                     .cornerRadius(12)
                     .padding(18)
             }
@@ -157,6 +171,7 @@ struct SupportViewStandalone: View {
              .foregroundStyle(.secondary)
              .frame(maxWidth: .infinity, alignment: .center)
              }*/
+            if showCopyRow {
             HStack(spacing: 10) {
                 Text("\(label):").font(.callout).foregroundColor(.secondary)
                 Text(value.isEmpty ? "—" : value).font(.callout).textSelection(.enabled)
@@ -171,7 +186,9 @@ struct SupportViewStandalone: View {
                 .disabled(!canCopy || value.isEmpty)
             }
             .padding(.horizontal, 6)
+            }
         }
+        .frame(maxWidth: .infinity)
     }
 }
 

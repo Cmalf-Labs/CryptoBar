@@ -494,7 +494,7 @@ struct SettingsViewStandalone: View {
             updateState = .error("Update failed")
             let alert = NSAlert()
             alert.messageText = "Update failed"
-            alert.informativeText = "Update failed. Please try again later."
+            alert.informativeText = (error as NSError).localizedDescription
             alert.alertStyle = .critical
             await MainActor.run {
                 StatusBarController.shared.presentSheetAlert(alert)
@@ -519,7 +519,7 @@ struct SettingsViewStandalone: View {
                     Text("Version \(Bundle.main.info("CFBundleShortVersionString")) (Build \(Bundle.main.info("CFBundleVersion")))")
                         .font(.caption).foregroundStyle(.secondary)
 
-                    Text("CryptoBar is a lightweight and user-friendly macOS menu bar application for tracking real-time cryptocurrency prices.")
+                    Text("CryptoBar is a lightweight macOS menu bar app for live crypto prices, charts, market sentiment, and a private portfolio tracker.")
                         .font(.footnote).foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 20)
@@ -567,15 +567,7 @@ struct SettingsViewStandalone: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Creator").font(.caption).foregroundStyle(.secondary)
                                 Text("Cmalf").font(.subheadline).fontWeight(.medium)
-                                Text("xcmalf@gmail.com").font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                        HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "person.circle.fill").foregroundStyle(.green)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Publisher").font(.caption).foregroundStyle(.secondary)
-                                Text("Cmalf").font(.subheadline).fontWeight(.medium)
-                                Text("xcmalf@gmail.com").font(.caption).foregroundStyle(.secondary)
+                                Text("cmalfdev@gmail.com").font(.caption).foregroundStyle(.secondary)
                             }
                         }
                     }
@@ -611,11 +603,12 @@ struct SettingsViewStandalone: View {
 
     // Kartu section dengan latar material dan garis halus
     private struct SectionCard<Content: View>: View {
+        @Environment(\.colorScheme) private var colorScheme
         @ViewBuilder var content: Content
         var body: some View {
             ZStack {
                 RoundedRectangle(cornerRadius: 5)
-                    .fill(.thinMaterial.opacity(0.11))
+                    .fill(colorScheme == .dark ? AnyShapeStyle(.thinMaterial.opacity(0.11)) : AnyShapeStyle(CBTheme.cardSurface(colorScheme)))
                 RoundedRectangle(cornerRadius: 5)
                     .strokeBorder(Color.primary.opacity(0.1), lineWidth: 1)
                 VStack(alignment: .leading, spacing: 6) {

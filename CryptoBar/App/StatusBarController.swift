@@ -82,6 +82,20 @@ final class StatusBarController: NSObject, ObservableObject {
                    }
                }
 
+               // Portfolio
+               NotificationCenter.default.addObserver(
+                   forName: .openPortfolioAux, object: nil, queue: .main
+               ) { [weak self] _ in
+                   Task { @MainActor [weak self] in
+                       guard let self, let vm = self.vm else { return }
+                       let portfolio = PortfolioView().environmentObject(vm)
+                       EdgePanel.shared.showAux(portfolio,
+                                                title: "CryptoBar Portfolio",
+                                                symbol: "briefcase.fill",
+                                                size: CGSize(width: 560, height: 680))
+                   }
+               }
+
                // Support
                NotificationCenter.default.addObserver(
                    forName: .openSupportAux, object: nil, queue: .main

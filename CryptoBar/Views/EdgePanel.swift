@@ -31,6 +31,22 @@ private final class KeyablePanel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
+
+// Mask membulat untuk NSVisualEffectView. cornerRadius layer saja tidak
+// memotong material vibrancy-nya, sehingga sudut persegi tetap terlihat;
+// maskImage adalah cara resmi memotongnya mengikuti sudut panel.
+private func roundedPanelMask(radius: CGFloat) -> NSImage {
+    let size = radius * 2 + 1
+    let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
+        NSColor.black.setFill()
+        NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+        return true
+    }
+    image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
+    image.resizingMode = .stretch
+    return image
+}
+
 final class EdgePanel: NSWindowController {
     static let shared = EdgePanel()
 
@@ -51,6 +67,7 @@ final class EdgePanel: NSWindowController {
     private lazy var container: NSVisualEffectView = {
         let v = NSVisualEffectView()
         v.material = .hudWindow
+        v.maskImage = roundedPanelMask(radius: 22)
         v.state = .active
         v.wantsLayer = true
         v.layer?.cornerRadius = 22
@@ -95,6 +112,7 @@ final class EdgePanel: NSWindowController {
         p.hidesOnDeactivate = false
         let fx = NSVisualEffectView()
         fx.material = .hudWindow
+        fx.maskImage = roundedPanelMask(radius: 22)
         fx.state = .active
         fx.wantsLayer = true
         fx.layer?.cornerRadius = 22
@@ -155,6 +173,7 @@ final class EdgePanel: NSWindowController {
                 }
                 .background(.ultraThinMaterial)
             }
+            .panelSurface()
         }
     }
 

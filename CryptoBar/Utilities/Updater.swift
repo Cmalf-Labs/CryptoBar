@@ -42,7 +42,15 @@ final class UpdateManager: NSObject, URLSessionDownloadDelegate {
         var req = URLRequest(url: URL(string: "https://api.github.com/repos/\(owner)/\(repo)/releases/latest")!)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         req.setValue("CryptoBar-Updater", forHTTPHeaderField: "User-Agent")
-        let (data, _) = try await URLSession.shared.data(for: req)
+        let (data, response) = try await URLSession.shared.data(for: req)
+        if let http = response as? HTTPURLResponse, http.statusCode != 200 {
+            // 403/429 dari GitHub hampir selalu rate limit API tanpa token.
+            let message = (http.statusCode == 403 || http.statusCode == 429)
+                ? "GitHub rate limit reached. Please try again in a few minutes."
+                : "GitHub returned HTTP \(http.statusCode). Please try again later."
+            throw NSError(domain: "Updater", code: http.statusCode,
+                          userInfo: [NSLocalizedDescriptionKey: message])
+        }
         let rel: GHRelease = try await MainActor.run {
             try JSONDecoder().decode(GHRelease.self, from: data)
         }

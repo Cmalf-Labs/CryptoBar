@@ -31,12 +31,14 @@ struct MainView: View {
     @State private var searchQuery = ""   // search/filter daftar harga
 
     @StateObject private var categoryStore = CategoryStore()
+    @StateObject private var fearGreed = FearGreedService()
     @State private var selectedCategory: String? = nil   // kategori yang dibuka di tab Categories
 
     // Mode daftar: Watcher = koin pantauan (max 100), All Coins = rank 1–1200,
     // Categories = 12 kategori kurasi dari metadata cryptobubbles
     private var isAllCoins: Bool { vm.coinListMode == "all" }
     private var isCategories: Bool { vm.coinListMode == "categories" }
+    private var isSentiment: Bool { vm.coinListMode == "sentiment" }
 
     // Koin-koin di kategori yang sedang dibuka (urut rank, dari allItems)
     private var categoryCoins: [PriceItem] {
@@ -173,22 +175,18 @@ struct MainView: View {
         .padding(.horizontal, 12)
     }
 
-    private var profitText: Color {
-        colorScheme == .dark ? Color(red: 0.133, green: 0.773, blue: 0.369)
-                             : Color(red: 0.086, green: 0.396, blue: 0.204)
-    }
-    private var lossText: Color {
-        colorScheme == .dark ? Color(red: 0.937, green: 0.266, blue: 0.266)
-                             : Color(red: 0.725, green: 0.110, blue: 0.110)
-    }
-    private var profitBg: Color { profitText.opacity(colorScheme == .dark ? 0.28 : 0.14) }
+    private var profitText: Color { CBTheme.profit(colorScheme) }
+    private var lossText: Color { CBTheme.loss(colorScheme) }
+    // Tint baris di light mode diperkuat (0.14 -> 0.28) supaya arah
+    // harga tetap terbaca di wallpaper apa pun.
+    private var profitBg: Color { profitText.opacity(0.28) }
 
     // Rentang tahun copyright: 2025 (tahun pembuatan) sampai tahun berjalan
     private var copyrightYears: String {
         let year = Calendar.current.component(.year, from: Date())
         return year <= 2025 ? "2025" : "2025–\(year)"
     }
-    private var lossBg:   Color { lossText.opacity(colorScheme == .dark ? 0.28 : 0.14) }
+    private var lossBg:   Color { lossText.opacity(0.28) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -218,12 +216,15 @@ struct MainView: View {
                     Text("Watcher").tag("watcher")
                     Text("All Coins").tag("all")
                     Text("Categories").tag("categories")
+                    Text("Sentiment").tag("sentiment")
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .padding(.horizontal, 12)
 
-                // Search daftar harga (tetap di atas, tidak ikut scroll)
+                // Search daftar harga (tetap di atas, tidak ikut scroll;
+                // tidak relevan di tab Sentiment)
+                if !isSentiment {
                 HStack(spacing: 6) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                     TextField("Search coins…", text: $searchQuery)
@@ -239,9 +240,10 @@ struct MainView: View {
                 }
                 .padding(.vertical, 6)
                 .padding(.horizontal, 10)
-                .background(Color.secondary.opacity(0.12))
+                .background(Color.secondary.opacity(colorScheme == .dark ? 0.12 : 0.16))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .padding(.horizontal, 12)
+                }
 
                 // Header tab Categories: tombol balik + Refresh data (khusus data kategori)
                 if isCategories { categoryHeaderRow }
@@ -250,7 +252,10 @@ struct MainView: View {
                 // ikut berubah saat hasil search kosong (window sempat
                 // mengecil dan tidak kembali saat ScrollView dilepas).
                 ScrollView {
-                    if isCategories && selectedCategory == nil {
+                    if isSentiment {
+                        SentimentView(service: fearGreed)
+                            .padding(.top, 4)
+                    } else if isCategories && selectedCategory == nil {
                         // Level 1 tab Categories: daftar kategori (atau loading/error)
                         if !categoryStore.isLoaded {
                             if categoryStore.isLoading {
@@ -290,7 +295,7 @@ struct MainView: View {
                                     }
                                     .padding(.vertical, 6)
                                     .padding(.horizontal, 12)
-                                    .background(Color.secondary.opacity(0.08))
+                                    .background(Color.secondary.opacity(colorScheme == .dark ? 0.08 : 0.14))
                                     .overlay(RoundedRectangle(cornerRadius: 8)
                                         .stroke(Color.secondary.opacity(0.25), lineWidth: 0.5))
                                     .cornerRadius(8)
@@ -365,14 +370,15 @@ struct MainView: View {
                                     if isAllCoins || isCategories {
                                         addToWatcherButton(for: item)
                                     }
-                                    if !isAllCoins && !isCategories {
+                                    if !isAllCoins && !isCategories && !isSentiment {
                                         removeFromWatcherButton(for: item)
                                     }
                                 }
                                 .padding(.vertical, 6)
                                 .padding(.horizontal, 12)
                                 .background(
-                                    LinearGradient(colors: up ? [profitBg, .clear] : [lossBg, .clear],
+                                    LinearGradient(colors: up ? [profitBg, colorScheme == .dark ? .clear : profitBg.opacity(0.45)]
+                                                               : [lossBg, colorScheme == .dark ? .clear : lossBg.opacity(0.45)],
                                                    startPoint: .leading, endPoint: .trailing)
                                 )
                                 .overlay(RoundedRectangle(cornerRadius: 8)
@@ -395,6 +401,10 @@ struct MainView: View {
                 Button { NotificationCenter.default.post(name: .openSupportAux, object: nil) } label: {
                     Image(systemName: "heart.fill").foregroundStyle(.red)
                 }
+                Button { NotificationCenter.default.post(name: .openPortfolioAux, object: nil) } label: {
+                    Image(systemName: "briefcase.fill").foregroundStyle(.orange)
+                }
+                .help("Portfolio")
                 Button { NotificationCenter.default.post(name: .openSettingsAux, object: nil) } label: {
                     Image(systemName: "gearshape.fill").foregroundStyle(.gray)
                 }
@@ -420,6 +430,7 @@ struct MainView: View {
         // Tinggi window dipatok ke ukuran panel (560x670 di EdgePanel)
         // supaya tidak ikut mengecil saat isi daftar berubah.
         .frame(minWidth: 560, minHeight: 670)
+        .panelSurface()
         .onAppear {
             Task { @MainActor in
                 vm.isLoading = true

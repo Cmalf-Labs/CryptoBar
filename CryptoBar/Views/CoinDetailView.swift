@@ -75,6 +75,7 @@ final class CoinDetailVM: ObservableObject {
 
 // MARK: - Main View
 struct CoinDetailView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var appVM: CryptoViewModel
     @StateObject private var vm: CoinDetailVM
 
@@ -176,7 +177,7 @@ extension CoinDetailView {
             if let pct = rangeChangePct ?? changeDay {
                 Text(String(format: "%+.2f%%", pct))
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(pct >= 0 ? .green : .red)
+                    .foregroundStyle(pct >= 0 ? CBTheme.profit(colorScheme) : CBTheme.loss(colorScheme))
             }
         }
         .padding(12)
@@ -373,7 +374,7 @@ extension CoinDetailView {
             return (true, .gray, 0, 0)
         }
         let isUp = lastP >= firstP
-        return (isUp, isUp ? .green : .red, minP, maxP)
+        return (isUp, isUp ? CBTheme.profit(colorScheme) : CBTheme.loss(colorScheme), minP, maxP)
     }
 
     @ChartContentBuilder
@@ -394,16 +395,19 @@ extension CoinDetailView {
     private func chartDragOverlay(_ proxy: ChartProxy) -> some View {
         GeometryReader { geo in
             Rectangle().fill(.clear).contentShape(Rectangle())
+                // Harga mengikuti mouse tanpa klik; drag tetap bekerja.
+                .onContinuousHover { phase in
+                    switch phase {
+                    case .active(let location):
+                        updateHover(at: location, proxy: proxy, geo: geo)
+                    case .ended:
+                        hoverDate = nil
+                        hoverPrice = nil
+                    }
+                }
                 .gesture(DragGesture(minimumDistance: 0)
                     .onChanged { value in
-                        let frame = geo[proxy.plotAreaFrame]
-                        guard frame.contains(value.location) else { return }
-                        let x = value.location.x - frame.origin.x
-                        if let d: Date = proxy.value(atX: x),
-                           let nearest = vm.points.min(by: { abs($0.date.distance(to: d)) < abs($1.date.distance(to: d)) }) {
-                            hoverDate = nearest.date
-                            hoverPrice = nearest.p
-                        }
+                        updateHover(at: value.location, proxy: proxy, geo: geo)
                     }
                     .onEnded { _ in
                         hoverDate = nil
@@ -411,6 +415,35 @@ extension CoinDetailView {
                     }
                 )
         }
+    }
+
+    private func updateHover(at location: CGPoint, proxy: ChartProxy, geo: GeometryProxy) {
+        let frame = geo[proxy.plotAreaFrame]
+        guard frame.contains(location) else {
+            hoverDate = nil
+            hoverPrice = nil
+            return
+        }
+        let x = location.x - frame.origin.x
+        guard let d: Date = proxy.value(atX: x), !vm.points.isEmpty else { return }
+        // Binary search titik terdekat: hover dipanggil tiap gerakan
+        // mouse, memindai semua titik tiap kali terasa berat.
+        var lo = 0, hi = vm.points.count - 1
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if vm.points[mid].date < d { lo = mid + 1 } else { hi = mid }
+        }
+        var nearest = vm.points[lo]
+        if lo > 0 {
+            let prev = vm.points[lo - 1]
+            if abs(prev.date.distance(to: d)) < abs(nearest.date.distance(to: d)) {
+                nearest = prev
+            }
+        }
+        // Hindari redraw chart bila titiknya tidak berubah.
+        guard hoverDate != nearest.date else { return }
+        hoverDate = nearest.date
+        hoverPrice = nearest.p
     }
 
     private func highLowOverlay(maxP: Double, minP: Double) -> some View {

@@ -26,5 +26,6 @@ extension NSNotification.Name {
     static let openChartsAux   = NSNotification.Name("openChartsAux")
     static let openSupportAux  = NSNotification.Name("openSupportAux")
     static let openSettingsAux = NSNotification.Name("openSettingsAux")
+    static let openPortfolioAux = NSNotification.Name("openPortfolioAux")
 }
 
